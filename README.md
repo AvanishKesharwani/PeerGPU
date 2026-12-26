@@ -55,3 +55,4 @@ Search for `// TEAM EDIT:` inside that file to update:
 ## Deployment (Vercel)
 
 This repository includes `vercel.json` for single-page routing. Push to GitHub and import the repository in Vercel using the default **Vite** preset (`npm run build`, output directory `dist`).
+

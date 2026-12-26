@@ -117,3 +117,4 @@ export default function Navbar({ activeTab, onTabChange, walletBalance, onTopUp,
     </header>
   );
 }
+

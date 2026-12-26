@@ -372,3 +372,4 @@ export default function JobMonitor({ job, onClose }) {
     </section>
   );
 }
+

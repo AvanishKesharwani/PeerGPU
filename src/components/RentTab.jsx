@@ -303,3 +303,4 @@ export default function RentTab({ activeJob, onCloseJob, onSelectNode }) {
     </div>
   );
 }
+

@@ -358,3 +358,4 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
     </div>
   );
 }
+

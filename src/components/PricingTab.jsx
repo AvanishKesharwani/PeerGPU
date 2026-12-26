@@ -183,3 +183,4 @@ export default function PricingTab({ onGoToRent }) {
     </div>
   );
 }
+
