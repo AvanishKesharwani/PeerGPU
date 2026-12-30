@@ -51,6 +51,7 @@ Search for `// TEAM EDIT:` inside that file to update:
 - `src/components/BookingModal.jsx` — Drag-and-drop script upload/sample picker, duration, add-ons, cloud savings estimate, and INR cost summary.
 - `src/components/JobMonitor.jsx` — Live dual-line SVG loss/accuracy chart, hardware gauges, speed switch, log filtering, disconnect recovery, and weights manifest download.
 - `src/components/HostTab.jsx` — Tab 2: idle sharing toggle, live thermal cutoff test, interactive 24-hour schedule, monthly side-income estimator, and expandable payout ledger.
+- `src/components/SimulationTab.jsx` — Interactive campus routing simulation with animated topology map, clickable Wi-Fi drop failover, Exam-Week surge button, and filterable scheduler log.
 - `src/components/PricingTab.jsx` — Tab 3: interactive 4-step workflow explorer with auto-play walkthrough, semester savings calculator, comparison table, and actionable bundles.
 - `src/components/Footer.jsx` — Prototype disclosure and founding team credits.
 

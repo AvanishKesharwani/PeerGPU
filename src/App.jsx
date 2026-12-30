@@ -8,6 +8,7 @@ import {
 import Navbar from './components/Navbar';
 import RentTab from './components/RentTab';
 import HostTab from './components/HostTab';
+import SimulationTab from './components/SimulationTab';
 import PricingTab from './components/PricingTab';
 import BookingModal from './components/BookingModal';
 import WalletDrawer from './components/WalletDrawer';
@@ -219,6 +220,8 @@ export default function App() {
         {activeTab === 'host' && (
           <HostTab sessionHostLogs={sessionHostLogs} onNotify={notify} />
         )}
+
+        {activeTab === 'simulation' && <SimulationTab onNotify={notify} />}
 
         {activeTab === 'pricing' && (
           <PricingTab

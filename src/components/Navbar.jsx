@@ -1,9 +1,10 @@
-import { Wallet, Plus, Server, Laptop, BookOpen, Tag } from 'lucide-react';
+import { Wallet, Plus, Server, Laptop, BookOpen, Tag, Activity } from 'lucide-react';
 import { PROTOTYPE_NOTICE, TOP_UP_AMOUNT } from '../data/campusData';
 
 const NAV_TABS = [
   { id: 'rent', label: 'Rent a GPU', icon: Server },
   { id: 'host', label: 'Host a GPU', icon: Laptop },
+  { id: 'simulation', label: 'Live Simulation', icon: Activity },
   { id: 'pricing', label: 'Pricing & Architecture', icon: BookOpen },
 ];
 
@@ -68,7 +69,7 @@ export default function Navbar({
           {/* Primary 3-Tab Navigation */}
           <nav
             aria-label="Primary navigation"
-            className="order-3 flex w-full items-center gap-1 border-t border-[#E2E8F0] pt-2.5 lg:order-2 lg:h-full lg:w-auto lg:border-t-0 lg:pt-0"
+            className="order-3 flex w-full items-center gap-1 overflow-x-auto border-t border-[#E2E8F0] pt-2.5 lg:order-2 lg:h-full lg:w-auto lg:overflow-visible lg:border-t-0 lg:pt-0"
           >
             {NAV_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -78,7 +79,7 @@ export default function Navbar({
                   key={tab.id}
                   type="button"
                   onClick={() => onTabChange(tab.id)}
-                  className={`relative flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:text-sm lg:h-full lg:flex-none lg:rounded-none lg:px-4 cursor-pointer ${
+                  className={`relative flex shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:px-3 sm:text-sm lg:h-full lg:flex-none lg:rounded-none lg:px-3.5 cursor-pointer ${
                     isActive
                       ? 'bg-[#F0FDFA] text-[#0F766E] lg:bg-transparent'
                       : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'

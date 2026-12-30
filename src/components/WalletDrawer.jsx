@@ -153,3 +153,4 @@ export default function WalletDrawer({ isOpen, onClose, walletBalance, transacti
     </div>
   );
 }
+
