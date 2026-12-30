@@ -44,12 +44,14 @@ Search for `// TEAM EDIT:` inside that file to update:
 - `src/index.css` — Tailwind CSS v4 import and light-mode engineering color tokens.
 - `src/data/campusData.js` — Single human-editable data store for the whole app.
 - `src/App.jsx` — Holds shared state (active tab, UPI wallet, selected node, active training job).
-- `src/components/Navbar.jsx` — Wordmark, 3-tab navigation, prototype notice, and live UPI wallet pill.
-- `src/components/RentTab.jsx` — Tab 1: filter bar and grid of 5 campus GPU nodes.
-- `src/components/BookingModal.jsx` — Script upload/sample picker, duration, add-ons, and INR cost summary.
-- `src/components/JobMonitor.jsx` — Simulated monospace terminal, epochs 1/5–5/5, checkpointing, disconnect recovery, and manifest download.
-- `src/components/HostTab.jsx` — Tab 2: idle sharing toggle, thermal/battery safety controls, monthly side-income estimator, and payout table.
-- `src/components/PricingTab.jsx` — Tab 3: 4-step workflow diagram, comparison table, and prepaid bundles.
+- `src/components/Navbar.jsx` — Wordmark, 3-tab navigation, prototype notice, and clickable live UPI wallet pill.
+- `src/components/WalletDrawer.jsx` — Slide-over UPI ledger with preset top-ups (`+₹100`/`+₹200`/`+₹500`), session spend/savings, and transaction history.
+- `src/components/Toast.jsx` — Bottom-right notification banner for instant action feedback.
+- `src/components/RentTab.jsx` — Tab 1: workload recommender, 1-click quick launch, filter pills, sorting, side-by-side node comparison, session runs strip, and 5 GPU cards.
+- `src/components/BookingModal.jsx` — Drag-and-drop script upload/sample picker, duration, add-ons, cloud savings estimate, and INR cost summary.
+- `src/components/JobMonitor.jsx` — Live dual-line SVG loss/accuracy chart, hardware gauges, speed switch, log filtering, disconnect recovery, and weights manifest download.
+- `src/components/HostTab.jsx` — Tab 2: idle sharing toggle, live thermal cutoff test, interactive 24-hour schedule, monthly side-income estimator, and expandable payout ledger.
+- `src/components/PricingTab.jsx` — Tab 3: interactive 4-step workflow explorer with auto-play walkthrough, semester savings calculator, comparison table, and actionable bundles.
 - `src/components/Footer.jsx` — Prototype disclosure and founding team credits.
 
 ## Deployment (Vercel)

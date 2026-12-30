@@ -1,7 +1,6 @@
-import { Wallet, Plus, Server, Laptop, BookOpen } from 'lucide-react';
+import { Wallet, Plus, Server, Laptop, BookOpen, Tag } from 'lucide-react';
 import { PROTOTYPE_NOTICE, TOP_UP_AMOUNT } from '../data/campusData';
 
-// Tab definitions kept here so labels and icons stay in sync.
 const NAV_TABS = [
   { id: 'rent', label: 'Rent a GPU', icon: Server },
   { id: 'host', label: 'Host a GPU', icon: Laptop },
@@ -10,9 +9,17 @@ const NAV_TABS = [
 
 /**
  * Top navigation bar shared across all three views.
- * Includes the subtle MVP notice, PeerGPU wordmark, tab switcher, and simulated UPI wallet.
+ * Clicking the wallet pill opens the simulated UPI Wallet ledger drawer.
  */
-export default function Navbar({ activeTab, onTabChange, walletBalance, onTopUp, lastTopUpNote }) {
+export default function Navbar({
+  activeTab,
+  onTabChange,
+  walletBalance,
+  onTopUp,
+  onOpenWallet,
+  hasActiveJob,
+  examBundleActive,
+}) {
   return (
     <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white/95 backdrop-blur-sm">
       {/* Subtle honest notice bar */}
@@ -23,14 +30,14 @@ export default function Navbar({ activeTab, onTabChange, walletBalance, onTopUp,
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 py-3 lg:flex-nowrap lg:py-0 lg:h-16">
+        <div className="flex flex-wrap items-center justify-between gap-3 py-3 lg:h-16 lg:flex-nowrap lg:py-0">
           {/* PeerGPU Wordmark (clean geometric SVG mark + text) */}
           <button
             type="button"
             onClick={() => onTabChange('rent')}
-            className="flex items-center gap-2.5 text-left focus:outline-none"
+            className="flex items-center gap-2.5 text-left transition-opacity hover:opacity-85 focus:outline-none cursor-pointer"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[#0F766E]/20 bg-[#0F766E] text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-md border border-[#0F766E]/20 bg-[#0F766E] text-white shadow-xs">
               <svg
                 width="18"
                 height="18"
@@ -58,10 +65,10 @@ export default function Navbar({ activeTab, onTabChange, walletBalance, onTopUp,
             </div>
           </button>
 
-          {/* Primary 3-Tab Navigation (desktop inline) */}
+          {/* Primary 3-Tab Navigation */}
           <nav
             aria-label="Primary navigation"
-            className="order-3 flex w-full items-center gap-1 border-t border-[#E2E8F0] pt-2.5 lg:order-2 lg:w-auto lg:border-t-0 lg:pt-0 lg:h-full"
+            className="order-3 flex w-full items-center gap-1 border-t border-[#E2E8F0] pt-2.5 lg:order-2 lg:h-full lg:w-auto lg:border-t-0 lg:pt-0"
           >
             {NAV_TABS.map((tab) => {
               const Icon = tab.icon;
@@ -71,7 +78,7 @@ export default function Navbar({ activeTab, onTabChange, walletBalance, onTopUp,
                   key={tab.id}
                   type="button"
                   onClick={() => onTabChange(tab.id)}
-                  className={`relative flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:text-sm lg:flex-none lg:h-full lg:rounded-none lg:px-4 ${
+                  className={`relative flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-medium whitespace-nowrap transition-colors sm:text-sm lg:h-full lg:flex-none lg:rounded-none lg:px-4 cursor-pointer ${
                     isActive
                       ? 'bg-[#F0FDFA] text-[#0F766E] lg:bg-transparent'
                       : 'text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0F172A]'
@@ -79,42 +86,53 @@ export default function Navbar({ activeTab, onTabChange, walletBalance, onTopUp,
                 >
                   <Icon className="hidden h-4 w-4 sm:block" />
                   <span>{tab.label}</span>
+                  {tab.id === 'rent' && hasActiveJob && (
+                    <span
+                      title="Training job active"
+                      className="h-2 w-2 rounded-full bg-emerald-500 animate-status-pulse"
+                    />
+                  )}
                   {isActive && (
-                    <span className="hidden lg:block absolute inset-x-2 bottom-0 h-0.5 bg-[#0F766E]" />
+                    <span className="absolute inset-x-2 bottom-0 hidden h-0.5 bg-[#0F766E] lg:block" />
                   )}
                 </button>
               );
             })}
           </nav>
 
-          {/* Simulated UPI Wallet Pill & Top-Up Action */}
+          {/* Simulated UPI Wallet Pill (opens ledger drawer) & Quick Top-Up */}
           <div className="order-2 flex items-center gap-2 lg:order-3">
-            <div className="flex items-center gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5">
+            {examBundleActive && (
+              <span className="hidden items-center gap-1 rounded border border-[#0F766E]/25 bg-[#F0FDFA] px-2 py-1 font-mono text-[10px] font-semibold text-[#0F766E] xl:inline-flex">
+                <Tag className="h-3 w-3" />
+                Exam -20% Active
+              </span>
+            )}
+
+            <button
+              type="button"
+              onClick={onOpenWallet}
+              title="Open UPI Wallet ledger"
+              className="flex items-center gap-2 rounded-md border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1.5 transition-colors hover:border-[#0F766E]/50 hover:bg-white cursor-pointer"
+            >
               <Wallet className="h-3.5 w-3.5 text-[#0F766E]" />
               <span className="hidden text-xs text-[#64748B] sm:inline">UPI Wallet</span>
               <span className="font-mono text-sm font-semibold text-[#0F172A]">
                 ₹{walletBalance.toLocaleString('en-IN')}
               </span>
-            </div>
+            </button>
 
             <button
               type="button"
-              onClick={onTopUp}
-              className="inline-flex items-center gap-1 rounded-md border border-[#0F766E] bg-[#0F766E] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#115E59] whitespace-nowrap cursor-pointer"
+              onClick={() => onTopUp(TOP_UP_AMOUNT)}
+              className="inline-flex items-center gap-1 rounded-md border border-[#0F766E] bg-[#0F766E] px-2.5 py-1.5 text-xs font-medium text-white whitespace-nowrap transition-colors hover:bg-[#115E59] cursor-pointer"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Top Up ₹{TOP_UP_AMOUNT} (UPI)</span>
             </button>
-
-            {lastTopUpNote && (
-              <span className="hidden xl:inline font-mono text-[11px] text-[#0F766E]">
-                {lastTopUpNote}
-              </span>
-            )}
           </div>
         </div>
       </div>
     </header>
   );
 }
-

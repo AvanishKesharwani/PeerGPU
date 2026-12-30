@@ -1,23 +1,35 @@
 import { useState, useRef } from 'react';
-import { X, Upload, FileCode2, ShieldCheck, AlertCircle, Clock } from 'lucide-react';
+import { X, Upload, FileCode2, ShieldCheck, AlertCircle, Clock, TrendingDown } from 'lucide-react';
 import {
   SAMPLE_SCRIPTS,
   PRIORITY_QUEUE_FEE,
   EXAM_BUNDLE_DISCOUNT_PERCENT,
+  CLOUD_REFERENCE_RATE_PER_HOUR,
 } from '../data/campusData';
 
 /**
- * Booking modal/drawer triggered when a student clicks "Select & Run Job" on a GPU node.
- * Allows picking a sample script or local .py/.ipynb file, setting duration,
- * toggling Priority Queue / Exam-Week Bundle, and confirming UPI wallet payment.
+ * Interactive booking modal with drag-and-drop script upload, live INR cost &
+ * cloud savings breakdown, and 1-click Auto Top-Up if wallet balance is short.
  */
-export default function BookingModal({ node, walletBalance, onClose, onConfirmRun, onTopUp }) {
-  const [scriptMode, setScriptMode] = useState('sample'); // 'sample' or 'upload'
-  const [selectedSampleId, setSelectedSampleId] = useState(SAMPLE_SCRIPTS[0].id);
+export default function BookingModal({
+  node,
+  initialScript,
+  defaultExamBundle,
+  walletBalance,
+  onClose,
+  onConfirmRun,
+  onTopUp,
+}) {
+  const [scriptMode, setScriptMode] = useState('sample');
+  const [selectedSampleId, setSelectedSampleId] = useState(
+    initialScript?.id || SAMPLE_SCRIPTS[0].id
+  );
   const [uploadedFileName, setUploadedFileName] = useState('');
+  const [uploadedFileSize, setUploadedFileSize] = useState('');
+  const [isDragging, setIsDragging] = useState(false);
   const [durationHours, setDurationHours] = useState(2);
   const [priorityQueue, setPriorityQueue] = useState(false);
-  const [applyExamBundle, setApplyExamBundle] = useState(false);
+  const [applyExamBundle, setApplyExamBundle] = useState(Boolean(defaultExamBundle));
   const [errorMessage, setErrorMessage] = useState('');
 
   const fileInputRef = useRef(null);
@@ -27,31 +39,40 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
   const selectedSample =
     SAMPLE_SCRIPTS.find((script) => script.id === selectedSampleId) || SAMPLE_SCRIPTS[0];
 
-  // Cost calculation breakdown (all in INR)
+  // Live cost & savings math
   const baseCost = node.ratePerHour * durationHours;
   const bundleDiscount = applyExamBundle
     ? Math.round((baseCost * EXAM_BUNDLE_DISCOUNT_PERCENT) / 100)
     : 0;
   const priorityFee = priorityQueue ? PRIORITY_QUEUE_FEE : 0;
   const totalCost = Math.max(0, baseCost - bundleDiscount + priorityFee);
+  const cloudEstimate = CLOUD_REFERENCE_RATE_PER_HOUR * durationHours;
+  const savedVsCloud = Math.max(0, cloudEstimate - totalCost);
   const hasEnoughBalance = walletBalance >= totalCost;
+  const shortfall = Math.max(0, totalCost - walletBalance);
 
-  // Handle selecting a local .py or .ipynb script file
-  function handleFileChange(event) {
-    const file = event.target.files?.[0];
+  function acceptFile(file) {
     if (!file) return;
     setUploadedFileName(file.name);
+    setUploadedFileSize(`${Math.max(1, Math.round(file.size / 1024))} KB`);
     setScriptMode('upload');
     setErrorMessage('');
   }
 
-  // Validate selections and pass job details up to App.jsx
+  function handleFileChange(event) {
+    acceptFile(event.target.files?.[0]);
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setIsDragging(false);
+    acceptFile(event.dataTransfer.files?.[0]);
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
     const scriptName =
-      scriptMode === 'upload' && uploadedFileName
-        ? uploadedFileName
-        : selectedSample.filename;
+      scriptMode === 'upload' && uploadedFileName ? uploadedFileName : selectedSample.filename;
 
     if (scriptMode === 'upload' && !uploadedFileName) {
       setErrorMessage('Please attach a .py or .ipynb file, or choose a sample script.');
@@ -59,9 +80,7 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
     }
 
     if (!hasEnoughBalance) {
-      setErrorMessage(
-        `Insufficient wallet balance. Need ₹${totalCost - walletBalance} more to start this run.`
-      );
+      setErrorMessage(`Need ₹${shortfall} more in your UPI Wallet to start this run.`);
       return;
     }
 
@@ -85,18 +104,15 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
       aria-modal="true"
       aria-labelledby="booking-modal-title"
     >
-      <div className="relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-xl">
+      <div className="animate-fade-in-up relative flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-lg border border-[#CBD5E1] bg-white shadow-2xl">
         {/* Header */}
         <div className="flex items-start justify-between border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 py-4">
           <div>
             <p className="font-mono text-[11px] font-medium uppercase tracking-wider text-[#0F766E]">
               {node.nodeLabel} · {node.block}
             </p>
-            <h2
-              id="booking-modal-title"
-              className="mt-0.5 text-lg font-semibold text-[#0F172A]"
-            >
-              Configure Training Job — {node.gpuModel} ({node.vram})
+            <h2 id="booking-modal-title" className="mt-0.5 text-lg font-semibold text-[#0F172A]">
+              Configure Job — {node.gpuModel} ({node.vram})
             </h2>
           </div>
           <button
@@ -109,9 +125,9 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
           </button>
         </div>
 
-        {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="overflow-y-auto px-5 py-5 space-y-5">
-          {/* Step 1: Choose Script */}
+        {/* Scrollable Form */}
+        <form onSubmit={handleSubmit} className="space-y-5 overflow-y-auto px-5 py-5">
+          {/* Step 1: Script Selection or Drag-and-Drop */}
           <div>
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold uppercase tracking-wider text-[#334155]">
@@ -122,7 +138,6 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
               </span>
             </div>
 
-            {/* Sample scripts */}
             <div className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {SAMPLE_SCRIPTS.map((script) => {
                 const isSelected = scriptMode === 'sample' && selectedSampleId === script.id;
@@ -135,20 +150,23 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
                       setSelectedSampleId(script.id);
                       setErrorMessage('');
                     }}
-                    className={`rounded-md border p-3 text-left transition-colors cursor-pointer ${
+                    className={`rounded-md border p-2.5 text-left transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-[#0F766E] bg-[#F0FDFA]'
                         : 'border-[#E2E8F0] bg-white hover:border-[#CBD5E1]'
                     }`}
                   >
-                    <div className="flex items-center gap-2">
-                      <FileCode2
-                        className={`h-4 w-4 shrink-0 ${
-                          isSelected ? 'text-[#0F766E]' : 'text-[#64748B]'
-                        }`}
-                      />
-                      <span className="font-mono text-xs font-semibold text-[#0F172A]">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 font-mono text-xs font-semibold text-[#0F172A]">
+                        <FileCode2
+                          className={`h-3.5 w-3.5 shrink-0 ${
+                            isSelected ? 'text-[#0F766E]' : 'text-[#64748B]'
+                          }`}
+                        />
                         {script.filename}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#64748B]">
+                        {script.estimatedVramGb}GB
                       </span>
                     </div>
                     <p className="mt-1 text-[11px] leading-snug text-[#64748B]">
@@ -159,8 +177,16 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
               })}
             </div>
 
-            {/* Local file upload picker */}
-            <div className="mt-2.5">
+            {/* Drag-and-Drop File Picker */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsDragging(true);
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className="mt-2.5"
+            >
               <input
                 ref={fileInputRef}
                 type="file"
@@ -171,21 +197,23 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className={`flex w-full items-center justify-center gap-2 rounded-md border border-dashed px-3 py-2.5 text-xs font-medium transition-colors cursor-pointer ${
-                  scriptMode === 'upload' && uploadedFileName
-                    ? 'border-[#0284C7] bg-[#F0F9FF] text-[#0369A1]'
-                    : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]'
+                className={`flex w-full items-center justify-center gap-2 rounded-md border border-dashed px-3 py-3 text-xs font-medium transition-colors cursor-pointer ${
+                  isDragging
+                    ? 'border-[#0F766E] bg-[#F0FDFA] text-[#0F766E]'
+                    : scriptMode === 'upload' && uploadedFileName
+                      ? 'border-[#0284C7] bg-[#F0F9FF] text-[#0369A1]'
+                      : 'border-[#CBD5E1] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]'
                 }`}
               >
                 <Upload className="h-3.5 w-3.5" />
                 {uploadedFileName
-                  ? `Attached: ${uploadedFileName} (Click to replace)`
-                  : 'Or attach your own .py / .ipynb file'}
+                  ? `Attached: ${uploadedFileName} (${uploadedFileSize}) — Click to replace`
+                  : 'Drag & drop a .py / .ipynb file here, or click to browse'}
               </button>
             </div>
           </div>
 
-          {/* Step 2: Runtime Duration (1-6 hrs) */}
+          {/* Step 2: Duration Selector */}
           <div>
             <div className="flex items-center justify-between">
               <label
@@ -220,13 +248,13 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
             </div>
           </div>
 
-          {/* Step 3: Optional Add-ons & Bundles */}
-          <div className="space-y-2.5">
+          {/* Step 3: Options */}
+          <div className="space-y-2">
             <p className="text-xs font-semibold uppercase tracking-wider text-[#334155]">
               3. Queue & Bundle Options
             </p>
 
-            <label className="flex items-start justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white p-3 cursor-pointer hover:bg-[#F8FAFC]">
+            <label className="flex items-start justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white p-3 transition-colors hover:bg-[#F8FAFC] cursor-pointer">
               <div className="flex items-start gap-2.5">
                 <input
                   type="checkbox"
@@ -239,16 +267,16 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
                     Priority Queue (+₹{PRIORITY_QUEUE_FEE})
                   </span>
                   <span className="block text-[11px] text-[#64748B]">
-                    Assigns the next available slot immediately ahead of standard lab runs.
+                    Jump ahead of standard lab jobs for immediate dispatch.
                   </span>
                 </div>
               </div>
-              <span className="font-mono text-xs font-medium text-[#0F172A] shrink-0">
+              <span className="shrink-0 font-mono text-xs font-medium text-[#0F172A]">
                 +₹{PRIORITY_QUEUE_FEE}
               </span>
             </label>
 
-            <label className="flex items-start justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white p-3 cursor-pointer hover:bg-[#F8FAFC]">
+            <label className="flex items-start justify-between gap-3 rounded-md border border-[#E2E8F0] bg-white p-3 transition-colors hover:bg-[#F8FAFC] cursor-pointer">
               <div className="flex items-start gap-2.5">
                 <input
                   type="checkbox"
@@ -261,11 +289,11 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
                     Apply Exam-Week Bundle ({EXAM_BUNDLE_DISCOUNT_PERCENT}% off compute)
                   </span>
                   <span className="block text-[11px] text-[#64748B]">
-                    Applies your prepaid student bundle rate to this session.
+                    Applies prepaid semester bundle pricing to this session.
                   </span>
                 </div>
               </div>
-              <span className="font-mono text-xs font-medium text-[#0F766E] shrink-0">
+              <span className="shrink-0 font-mono text-xs font-medium text-[#0F766E]">
                 -₹{applyExamBundle ? bundleDiscount : Math.round((baseCost * EXAM_BUNDLE_DISCOUNT_PERCENT) / 100)}
               </span>
             </label>
@@ -282,7 +310,7 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
               </div>
               {applyExamBundle && (
                 <div className="flex justify-between text-[#0F766E]">
-                  <span>Exam-Week Bundle ({EXAM_BUNDLE_DISCOUNT_PERCENT}% discount)</span>
+                  <span>Exam-Week Bundle ({EXAM_BUNDLE_DISCOUNT_PERCENT}% off)</span>
                   <span className="font-mono">-₹{bundleDiscount}</span>
                 </div>
               )}
@@ -292,70 +320,73 @@ export default function BookingModal({ node, walletBalance, onClose, onConfirmRu
                   <span className="font-mono text-[#0F172A]">+₹{priorityFee}</span>
                 </div>
               )}
-              <div className="border-t border-[#E2E8F0] pt-2 mt-2 flex items-baseline justify-between">
+              <div className="mt-2 flex items-baseline justify-between border-t border-[#E2E8F0] pt-2">
                 <span className="text-sm font-semibold text-[#0F172A]">Total Due</span>
-                <span className="font-mono text-lg font-bold text-[#0F172A]">
-                  ₹{totalCost}
-                </span>
+                <span className="font-mono text-lg font-bold text-[#0F172A]">₹{totalCost}</span>
               </div>
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2.5 text-[11px]">
+            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-2.5 text-[11px]">
               <span className="inline-flex items-center gap-1.5 font-medium text-[#0F766E]">
                 <ShieldCheck className="h-3.5 w-3.5" />
                 Pay via UPI Wallet (No USD card required)
               </span>
-              <span className="font-mono text-[#64748B]">
-                Balance: ₹{walletBalance} → ₹{Math.max(0, walletBalance - totalCost)}
+              <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-800">
+                <TrendingDown className="h-3 w-3" />
+                Est. ₹{savedVsCloud} less than cloud
               </span>
             </div>
           </div>
 
-          {/* Inline Error / Insufficient Balance */}
+          {/* Insufficient Balance Alert with 1-Click Top-Up */}
           {(!hasEnoughBalance || errorMessage) && (
             <div className="flex items-start justify-between gap-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-900">
               <div className="flex items-start gap-2">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-700" />
                 <span>
                   {errorMessage ||
-                    `Insufficient UPI wallet balance. Add ₹${totalCost - walletBalance} or more to run this job.`}
+                    `Insufficient balance (₹${walletBalance}). Add ₹${shortfall} more to launch.`}
                 </span>
               </div>
               {!hasEnoughBalance && (
                 <button
                   type="button"
                   onClick={() => {
-                    onTopUp();
+                    onTopUp(Math.max(200, Math.ceil(shortfall / 100) * 100));
                     setErrorMessage('');
                   }}
-                  className="shrink-0 rounded border border-amber-400 bg-white px-2 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
+                  className="shrink-0 rounded border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100 cursor-pointer"
                 >
-                  + Top Up ₹200
+                  + Top Up ₹{Math.max(200, Math.ceil(shortfall / 100) * 100)}
                 </button>
               )}
             </div>
           )}
 
-          {/* Footer Actions */}
-          <div className="flex items-center justify-end gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-medium text-[#334155] transition-colors hover:bg-[#F8FAFC] cursor-pointer"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={!hasEnoughBalance}
-              className="rounded-md bg-[#0F766E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:bg-[#94A3B8] cursor-pointer"
-            >
-              Start Training Run (₹{totalCost})
-            </button>
+          {/* Footer Buttons */}
+          <div className="flex items-center justify-between gap-2.5 pt-1">
+            <span className="font-mono text-[11px] text-[#64748B]">
+              Wallet: ₹{walletBalance} → ₹{Math.max(0, walletBalance - totalCost)}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="rounded-md border border-[#CBD5E1] bg-white px-4 py-2 text-xs font-medium text-[#334155] hover:bg-[#F8FAFC] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={!hasEnoughBalance}
+                className="rounded-md bg-[#0F766E] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#115E59] disabled:cursor-not-allowed disabled:bg-[#94A3B8] cursor-pointer"
+              >
+                Start Training Run (₹{totalCost})
+              </button>
+            </div>
           </div>
         </form>
       </div>
     </div>
   );
 }
-

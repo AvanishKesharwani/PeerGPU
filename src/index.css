@@ -23,6 +23,7 @@
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
+    scroll-behavior: smooth;
   }
 
   body {
@@ -32,10 +33,55 @@
     color: #0F172A;
   }
 
-  /* Custom restrained styling for range sliders (temperature & hours) */
   input[type="range"] {
     accent-color: #0F766E;
   }
+}
+
+/* Subtle engineering micro-animations (fast, crisp, zero flashy effects) */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes statusPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale(1.25);
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 220ms ease-out both;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 220ms ease-out both;
+}
+
+.animate-status-pulse {
+  animation: statusPulse 2s ease-in-out infinite;
 }
 
 /* Thin, unobtrusive scrollbar inside the simulated monospace terminal */
@@ -52,4 +98,3 @@
   background: #334155;
   border-radius: 4px;
 }
-
